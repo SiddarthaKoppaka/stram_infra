@@ -50,6 +50,7 @@ kubectl -n stram-data create secret generic stram-r2-secrets \
   --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl -n stram-data create secret generic stram-provider-secrets \
+  --from-literal=TIINGO_API_KEY="${TIINGO_API_KEY:-}" \
   --from-literal=FRED_API_KEY="${FRED_API_KEY:-}" \
   --from-literal=EIA_API_KEY="${EIA_API_KEY:-}" \
   --from-literal=FINNHUB_API_KEY="${FINNHUB_API_KEY:-}" \

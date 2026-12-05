@@ -101,3 +101,73 @@ spec:
         - name: data-lake
           persistentVolumeClaim:
             claimName: stram-data-lake
+---
+# Primary quant bars ingestor: Tiingo adjusted daily OHLCV + 1-minute IEX intraday bars.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-bars-ingest
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-bars-ingest
+  template:
+    metadata:
+      labels:
+        app: stram-bars-ingest
+    spec:
+      containers:
+        - name: bars-ingest
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-bars-ingest", "--provider", "tiingo"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+            - secretRef:
+                name: stram-provider-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+# Primary real-time quotes & trades stream: Tiingo IEX WebSocket.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-realtime-ingest
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-realtime-ingest
+  template:
+    metadata:
+      labels:
+        app: stram-realtime-ingest
+    spec:
+      containers:
+        - name: realtime-ingest
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-realtime-ingest", "--feed", "tiingo"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+            - secretRef:
+                name: stram-provider-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
