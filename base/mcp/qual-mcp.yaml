@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: stram-qual-mcp
+  namespace: stram-mcp
+spec:
+  selector:
+    app: stram-qual-mcp
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-qual-mcp
+  namespace: stram-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-qual-mcp
+  template:
+    metadata:
+      labels:
+        app: stram-qual-mcp
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: qual-mcp
+          image: ghcr.io/siddarthakoppaka/stram-qualitative-mcp:latest
+          ports:
+            - containerPort: 8000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: stram-mcp-config
+            - secretRef:
+                name: stram-mcp-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: data-lake
+              mountPath: /data-lake
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake
+            readOnly: true

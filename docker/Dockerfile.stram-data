@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1.7
+# Container image for stram_data streaming consumers and scheduled collectors.
+# Build from the stram_data repo root:
+#   docker build -f ../stram_infra/docker/Dockerfile.stram-data -t ghcr.io/siddarthakoppaka/stram-data:latest .
+FROM python:3.12-slim-bookworm AS builder
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir uv
+
+WORKDIR /build
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+RUN uv sync --frozen --no-dev
+
+FROM python:3.12-slim-bookworm AS runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libpq5 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 stram \
+    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin stram \
+    && install -d -o 10001 -g 10001 -m 0750 /data-lake
+
+COPY --from=builder /build/.venv /opt/venv
+
+ENV PATH="/opt/venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    STRAM_LAKE_ROOT=/data-lake
+
+USER 10001:10001
+WORKDIR /data-lake
+ENTRYPOINT ["/opt/venv/bin/python"]

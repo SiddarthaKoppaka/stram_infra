@@ -1,0 +1,11 @@
+# Read-only lake PVC mirror in stram-mcp namespace (bound to shared hostPath/R2-synced lake or ReadWriteMany CSI in cloud).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stram-data-lake
+  namespace: stram-mcp
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 40Gi

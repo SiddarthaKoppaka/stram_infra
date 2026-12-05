@@ -1,0 +1,11 @@
+# Never commit real secrets, kubeconfigs, or local env files
+*.secret.yaml
+*secrets.yaml
+!base/config/secrets.example.yaml
+.env
+.env.*
+!.env.example
+kubeconfig*
+*.pem
+*.key
+.DS_Store

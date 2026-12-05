@@ -1,0 +1,70 @@
+# Swap K3s local-path to cloud NVMe CSI (e.g. csi-cinder-high-speed on OVHCloud Managed K8s, gp3 on EKS, standard-rwo on GKE).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: stram-data
+spec:
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        storageClassName: csi-cinder-high-speed
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 100Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: neo4j
+  namespace: stram-data
+spec:
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: csi-cinder-high-speed
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 50Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+  namespace: stram-data
+spec:
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: csi-cinder-high-speed
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 50Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stram-data-lake
+  namespace: stram-data
+spec:
+  storageClassName: csi-cinder-high-speed
+  resources:
+    requests:
+      storage: 200Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stram-data-lake
+  namespace: stram-mcp
+spec:
+  storageClassName: csi-cinder-high-speed
+  resources:
+    requests:
+      storage: 200Gi

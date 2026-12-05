@@ -1,0 +1,103 @@
+# Continuous stram_data streaming consumers (normalizers, Postgres/Parquet sinks, bars ingest).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-data-normalizer
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-data-normalizer
+  template:
+    metadata:
+      labels:
+        app: stram-data-normalizer
+    spec:
+      containers:
+        - name: normalizer
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-normalize"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-data-postgres-sink
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-data-postgres-sink
+  template:
+    metadata:
+      labels:
+        app: stram-data-postgres-sink
+    spec:
+      containers:
+        - name: postgres-sink
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-postgres-sink"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-data-parquet-sink
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-data-parquet-sink
+  template:
+    metadata:
+      labels:
+        app: stram-data-parquet-sink
+    spec:
+      containers:
+        - name: parquet-sink
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-parquet-sink"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          volumeMounts:
+            - name: data-lake
+              mountPath: /data-lake
+      volumes:
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake

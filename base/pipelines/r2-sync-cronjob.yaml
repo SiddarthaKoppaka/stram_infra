@@ -1,0 +1,48 @@
+# Hourly incremental sync of the local NVMe data lake to Cloudflare R2 ($0 egress durable archive).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-lake-r2-sync
+  namespace: stram-data
+spec:
+  schedule: "30 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: rclone-r2
+              image: rclone/rclone:1.68
+              args:
+                - sync
+                - /data-lake
+                - :s3:$(R2_BUCKET)
+                - --s3-provider=Cloudflare
+                - --s3-endpoint=$(R2_ENDPOINT)
+                - --s3-env-auth=true
+                - --transfers=8
+                - --fast-list
+                - --exclude=.DS_Store
+              envFrom:
+                - secretRef:
+                    name: stram-r2-secrets
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+                  readOnly: true
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+                readOnly: true

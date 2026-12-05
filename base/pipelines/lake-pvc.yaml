@@ -1,0 +1,11 @@
+# Local NVMe hot data-lake PVC in stram-data (periodically synced to Cloudflare R2 for durable $0-egress storage).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stram-data-lake
+  namespace: stram-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 40Gi

@@ -1,0 +1,37 @@
+# Public entry point: ONLY stram-ui is exposed at stram.com.
+# stram-api, Quant MCP, Qual MCP, Postgres, Neo4j, and Kafka stay ClusterIP internal-only.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stram-ui
+  namespace: stram-core
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - stram.com
+        - www.stram.com
+      secretName: stram-com-tls
+  rules:
+    - host: stram.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: stram-ui
+                port:
+                  number: 3000
+    - host: www.stram.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: stram-ui
+                port:
+                  number: 3000

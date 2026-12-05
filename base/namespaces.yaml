@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: stram-core
+  labels:
+    app.kubernetes.io/part-of: stram
+    stram.io/tier: core
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: stram-data
+  labels:
+    app.kubernetes.io/part-of: stram
+    stram.io/tier: data
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: stram-mcp
+  labels:
+    app.kubernetes.io/part-of: stram
+    stram.io/tier: mcp

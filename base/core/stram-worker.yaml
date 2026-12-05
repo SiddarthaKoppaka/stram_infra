@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-worker
+  namespace: stram-core
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-worker
+  template:
+    metadata:
+      labels:
+        app: stram-worker
+    spec:
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: worker
+          image: ghcr.io/siddarthakoppaka/stram-api:latest
+          command: ["python", "-m", "app.jobs.worker"]
+          envFrom:
+            - configMapRef:
+                name: stram-core-config
+            - secretRef:
+                name: stram-core-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: "1.5"
+              memory: 1Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

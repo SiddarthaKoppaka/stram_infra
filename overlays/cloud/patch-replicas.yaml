@@ -1,0 +1,24 @@
+# Bump baseline replicas for zero-downtime rolling updates in multi-node cloud clusters.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-ui
+  namespace: stram-core
+spec:
+  replicas: 2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-api
+  namespace: stram-core
+spec:
+  replicas: 2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-worker
+  namespace: stram-core
+spec:
+  replicas: 2

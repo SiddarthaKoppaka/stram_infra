@@ -1,0 +1,10 @@
+# Cloud scale-out overlay (OVHCloud Managed Kubernetes / EKS / GKE).
+# Swaps storage class to cloud NVMe CSI, scales stateless API/UI with HPAs, and uses nginx/cloud ingress.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - hpa.yaml
+patches:
+  - path: patch-storage-csi.yaml
+  - path: patch-replicas.yaml

@@ -1,0 +1,46 @@
+# One-shot additive database migration job; run before upgrading stram-api / stram-worker.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: stram-migrate
+  namespace: stram-core
+spec:
+  backoffLimit: 4
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: stram-migrate
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: migrate
+          image: ghcr.io/siddarthakoppaka/stram-api:latest
+          command: ["python", "-m", "app.db_init"]
+          envFrom:
+            - configMapRef:
+                name: stram-core-config
+            - secretRef:
+                name: stram-core-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
