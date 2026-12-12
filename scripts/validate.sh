@@ -13,7 +13,7 @@ else
   exit 1
 fi
 
-for overlay in k3s-vps cloud; do
+for overlay in k3s-vps cloud rehearsal; do
   echo "==> Building overlays/${overlay}"
   out="$("${BUILD[@]}" "${ROOT}/overlays/${overlay}")"
   count="$(printf '%s\n' "${out}" | grep -c '^kind:' || true)"

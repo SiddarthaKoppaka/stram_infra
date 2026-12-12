@@ -1,0 +1,168 @@
+# The news stream: the same four stages stram_data runs as user units.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-news-normalizer
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-news-normalizer
+  template:
+    metadata:
+      labels:
+        app: stram-news-normalizer
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: news-normalizer
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-news-normalize"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+            - secretRef:
+                name: stram-provider-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          volumeMounts:
+            - name: data-lake
+              mountPath: /data-lake
+      volumes:
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-news-raw-archive
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-news-raw-archive
+  template:
+    metadata:
+      labels:
+        app: stram-news-raw-archive
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: news-raw-archive
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-news-raw-archive"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+            - secretRef:
+                name: stram-provider-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          volumeMounts:
+            - name: data-lake
+              mountPath: /data-lake
+      volumes:
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-news-postgres-sink
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-news-postgres-sink
+  template:
+    metadata:
+      labels:
+        app: stram-news-postgres-sink
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: news-postgres-sink
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-news-postgres-sink"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+            - secretRef:
+                name: stram-provider-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          volumeMounts:
+            - name: data-lake
+              mountPath: /data-lake
+      volumes:
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-news-parquet-sink
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-news-parquet-sink
+  template:
+    metadata:
+      labels:
+        app: stram-news-parquet-sink
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: news-parquet-sink
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-news-parquet-sink"]
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+            - secretRef:
+                name: stram-provider-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          volumeMounts:
+            - name: data-lake
+              mountPath: /data-lake
+      volumes:
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake

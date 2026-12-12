@@ -13,7 +13,7 @@ spec:
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
-            storage: 30Gi
+            storage: 80Gi
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -53,7 +53,8 @@ metadata:
   name: stram-data-lake
   namespace: stram-data
 spec:
-  storageClassName: local-path
+  storageClassName: ""
+  volumeName: stram-lake-stram-data
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -61,4 +62,14 @@ metadata:
   name: stram-data-lake
   namespace: stram-mcp
 spec:
-  storageClassName: local-path
+  storageClassName: ""
+  volumeName: stram-lake-stram-mcp
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stram-core-lake
+  namespace: stram-core
+spec:
+  storageClassName: ""
+  volumeName: stram-lake-stram-core

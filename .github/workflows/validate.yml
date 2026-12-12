@@ -20,7 +20,7 @@ jobs:
 
       - name: Schema-check rendered manifests
         run: |
-          for overlay in k3s-vps cloud; do
+          for overlay in k3s-vps cloud rehearsal; do
             echo "==> kubeconform overlays/${overlay}"
             kubectl kustomize "overlays/${overlay}" | kubeconform -strict -ignore-missing-schemas -summary
           done

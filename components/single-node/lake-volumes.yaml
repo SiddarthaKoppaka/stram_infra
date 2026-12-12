@@ -1,0 +1,48 @@
+# Two claims, one directory: the pipeline writes it, the MCP servers read it.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: stram-lake-stram-data
+spec:
+  capacity:
+    storage: 40Gi
+  accessModes: ["ReadWriteOnce"]
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: stram-data
+    name: stram-data-lake
+  hostPath:
+    path: /var/lib/stram/lake
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: stram-lake-stram-mcp
+spec:
+  capacity:
+    storage: 40Gi
+  accessModes: ["ReadWriteOnce"]
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: stram-mcp
+    name: stram-data-lake
+  hostPath:
+    path: /var/lib/stram/lake
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: stram-lake-stram-core
+spec:
+  capacity:
+    storage: 40Gi
+  accessModes: ["ReadWriteOnce"]
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: stram-core
+    name: stram-core-lake
+  hostPath:
+    path: /var/lib/stram/lake
+    type: DirectoryOrCreate

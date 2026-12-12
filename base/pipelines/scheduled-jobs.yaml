@@ -1,0 +1,1589 @@
+# The server's systemd timers for stram_data, as CronJobs (times are US Eastern, as on the server).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-bea
+  namespace: stram-data
+spec:
+  schedule: "30 9 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-bea
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "bea"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-bls
+  namespace: stram-data
+spec:
+  schedule: "0 9 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-bls
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "bls"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-cftc
+  namespace: stram-data
+spec:
+  schedule: "0 17 * * 5"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-cftc
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "cftc"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-eia
+  namespace: stram-data
+spec:
+  schedule: "0 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-eia
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "eia"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-fred
+  namespace: stram-data
+spec:
+  schedule: "15 6 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-fred
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "fred"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-massive
+  namespace: stram-data
+spec:
+  schedule: "15 1 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-massive
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "massive"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-nyfed
+  namespace: stram-data
+spec:
+  schedule: "0 10 * * 1-5"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-nyfed
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "nyfed"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-collect-treasury
+  namespace: stram-data
+spec:
+  schedule: "0 18 * * 1-5"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-collect-treasury
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-collect", "--mode", "scheduled", "--provider", "treasury"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-collect-finnhub-company
+  namespace: stram-data
+spec:
+  schedule: "*/2 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-collect-finnhub-company
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-collect", "--mode", "scheduled", "--source", "finnhub-company"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-collect-finnhub-general
+  namespace: stram-data
+spec:
+  schedule: "1-59/2 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-collect-finnhub-general
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-collect", "--mode", "scheduled", "--source", "finnhub-general"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-collect-gdelt-live
+  namespace: stram-data
+spec:
+  schedule: "8-59/15 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-collect-gdelt-live
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-collect", "--mode", "scheduled", "--source", "gdelt-live"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-collect-sec
+  namespace: stram-data
+spec:
+  schedule: "2-59/5 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-collect-sec
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-collect", "--mode", "scheduled", "--source", "sec"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-collect-tiingo
+  namespace: stram-data
+spec:
+  schedule: "1-59/2 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-collect-tiingo
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-collect", "--mode", "scheduled", "--source", "tiingo"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-derive
+  namespace: stram-data
+spec:
+  schedule: "30 3 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-derive
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-derive", "--mode", "scheduled"]
+              env:
+                - {name: STRAM_DATA_DUCKDB_MEMORY_LIMIT, value: "1536MB"}
+                - {name: STRAM_DATA_DUCKDB_THREADS, value: "2"}
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 2Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-documents-archive
+  namespace: stram-data
+spec:
+  schedule: "7-59/15 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-documents-archive
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-documents-archive", "--days", "3"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-filing-sections-build
+  namespace: stram-data
+spec:
+  schedule: "17,47 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-filing-sections-build
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-filing-sections-build"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-fundamentals-ingest
+  namespace: stram-data
+spec:
+  schedule: "20 23 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-fundamentals-ingest
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-fundamentals-ingest"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-health
+  namespace: stram-data
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-health
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-health"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-insiders-build
+  namespace: stram-data
+spec:
+  schedule: "12-59/15 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-insiders-build
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-insiders-build"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-body-fetch
+  namespace: stram-data
+spec:
+  schedule: "2-59/10 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-body-fetch
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-body-fetch", "--limit", "300", "--days", "7", "--retire-gdelt"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-compact
+  namespace: stram-data
+spec:
+  schedule: "23 7 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-compact
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-compact"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-health
+  namespace: stram-data
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-health
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-health"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-reconcile
+  namespace: stram-data
+spec:
+  schedule: "17 */6 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-reconcile
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-reconcile"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-news-sync-tracking
+  namespace: stram-data
+spec:
+  schedule: "2-59/15 * * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-news-sync-tracking
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-news-sync-tracking"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-reconcile
+  namespace: stram-data
+spec:
+  schedule: "41 */6 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-reconcile
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-reconcile", "--recent-hours", "48"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stram-short-interest-build
+  namespace: stram-data
+spec:
+  schedule: "30 20 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: stram-short-interest-build
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          initContainers:
+            # A new pod is refused for about a second, until the network policy has learnt its address.
+            - name: wait-for-database
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command:
+                - python
+                - -c
+                - |
+                  import socket, time
+                  for _ in range(60):
+                      try:
+                          socket.create_connection(("postgres.stram-data.svc.cluster.local", 5432), 2).close()
+                          raise SystemExit(0)
+                      except OSError:
+                          time.sleep(1)
+                  raise SystemExit("the database never accepted a connection")
+          containers:
+            - name: job
+              image: ghcr.io/siddarthakoppaka/stram-data:latest
+              command: ["/opt/venv/bin/stram-short-interest-build"]
+              envFrom:
+                - configMapRef:
+                    name: stram-data-config
+                - secretRef:
+                    name: stram-db-secrets
+                - secretRef:
+                    name: stram-provider-secrets
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts:
+                - name: data-lake
+                  mountPath: /data-lake
+          volumes:
+            - name: data-lake
+              persistentVolumeClaim:
+                claimName: stram-data-lake

@@ -1,4 +1,4 @@
-# Neo4j 5 StatefulSet for Stram company/filing relationship graph, tuned for pre-seed RAM.
+# Neo4j StatefulSet (same release as the server it takes over from: a store cannot go back) for Stram company/filing relationship graph, tuned for pre-seed RAM.
 apiVersion: v1
 kind: Service
 metadata:
@@ -32,9 +32,11 @@ spec:
       labels:
         app: neo4j
     spec:
+      # Without this Kubernetes injects NEO4J_PORT_* variables, which Neo4j reads as settings.
+      enableServiceLinks: false
       containers:
         - name: neo4j
-          image: neo4j:5-community
+          image: neo4j:2026.10.2-community
           ports:
             - containerPort: 7474
               name: http

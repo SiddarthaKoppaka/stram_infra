@@ -1,0 +1,11 @@
+# The relationship job reads filing text from the lake.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stram-core-lake
+  namespace: stram-core
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 40Gi

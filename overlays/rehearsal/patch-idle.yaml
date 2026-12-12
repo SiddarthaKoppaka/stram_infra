@@ -1,0 +1,16 @@
+# Streaming ingest needs provider keys, which a rehearsal does not have.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-bars-ingest
+  namespace: stram-data
+spec:
+  replicas: 0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-realtime-ingest
+  namespace: stram-data
+spec:
+  replicas: 0

@@ -1,0 +1,105 @@
+# A private certificate authority: the MCP servers refuse to start without trusted HTTPS to the
+# identity provider and the data service, and there is no real domain to certify.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: rehearsal-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rehearsal-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: stram rehearsal CA
+  secretName: rehearsal-ca
+  issuerRef:
+    name: rehearsal-selfsigned
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: rehearsal-ca
+spec:
+  ca:
+    secretName: rehearsal-ca
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: auth
+  namespace: stram-core
+  annotations:
+    cert-manager.io/cluster-issuer: rehearsal-ca
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [auth.stram.invalid]
+      secretName: auth-tls
+  rules:
+    - host: auth.stram.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: logto
+                port:
+                  number: 3001
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: data
+  namespace: stram-data
+  annotations:
+    cert-manager.io/cluster-issuer: rehearsal-ca
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [data.stram.invalid]
+      secretName: data-tls
+  rules:
+    - host: data.stram.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: stram-data-service
+                port:
+                  number: 8088
+---
+# K3s CoreDNS reads *.override from this ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  rehearsal.override: |
+    rewrite name auth.stram.invalid traefik.kube-system.svc.cluster.local
+    rewrite name data.stram.invalid traefik.kube-system.svc.cluster.local
+---
+# The base lets only Stram's namespaces into stram-data; here the ingress proxy stands in for DNS+TLS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-data-service
+  namespace: stram-data
+spec:
+  podSelector:
+    matchLabels:
+      app: stram-data-service
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system

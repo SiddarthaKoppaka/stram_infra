@@ -39,8 +39,6 @@ spec:
           envFrom:
             - configMapRef:
                 name: stram-core-config
-            - secretRef:
-                name: stram-core-secrets
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

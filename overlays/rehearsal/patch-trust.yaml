@@ -1,0 +1,66 @@
+# scripts/rehearsal-trust.sh creates the bundle.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-quant-mcp
+  namespace: stram-mcp
+spec:
+  template:
+    spec:
+      containers:
+        - name: quant-mcp
+          volumeMounts:
+            - name: rehearsal-trust
+              mountPath: /etc/ssl/certs/ca-certificates.crt
+              subPath: ca.crt
+            - name: rehearsal-trust
+              mountPath: /opt/venv/lib/python3.12/site-packages/certifi/cacert.pem
+              subPath: ca.crt
+      volumes:
+        - name: rehearsal-trust
+          configMap:
+            name: rehearsal-trust
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-qual-mcp
+  namespace: stram-mcp
+spec:
+  template:
+    spec:
+      containers:
+        - name: qual-mcp
+          volumeMounts:
+            - name: rehearsal-trust
+              mountPath: /etc/ssl/certs/ca-certificates.crt
+              subPath: ca.crt
+            - name: rehearsal-trust
+              mountPath: /opt/venv/lib/python3.12/site-packages/certifi/cacert.pem
+              subPath: ca.crt
+      volumes:
+        - name: rehearsal-trust
+          configMap:
+            name: rehearsal-trust
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-data-service
+  namespace: stram-data
+spec:
+  template:
+    spec:
+      containers:
+        - name: data-service
+          volumeMounts:
+            - name: rehearsal-trust
+              mountPath: /etc/ssl/certs/ca-certificates.crt
+              subPath: ca.crt
+            - name: rehearsal-trust
+              mountPath: /opt/venv/lib/python3.12/site-packages/certifi/cacert.pem
+              subPath: ca.crt
+      volumes:
+        - name: rehearsal-trust
+          configMap:
+            name: rehearsal-trust

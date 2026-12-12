@@ -8,3 +8,5 @@ resources:
 patches:
   - path: patch-storage-csi.yaml
   - path: patch-replicas.yaml
+components:
+  - ../../components/app-config

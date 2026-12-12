@@ -1,0 +1,129 @@
+# Logto, the identity provider, with its own database. Applications and API resources are
+# created in its admin console (port 3002, not exposed: use kubectl port-forward).
+apiVersion: v1
+kind: Service
+metadata:
+  name: logto-db
+  namespace: stram-data
+spec:
+  clusterIP: None
+  selector:
+    app: logto-db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: logto-db
+  namespace: stram-data
+spec:
+  serviceName: logto-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: logto-db
+  template:
+    metadata:
+      labels:
+        app: logto-db
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - name: POSTGRES_USER
+              value: logto
+            - name: POSTGRES_DB
+              value: logto
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: stram-logto-db-secrets
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "logto", "-d", "logto"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: logto
+  namespace: stram-core
+spec:
+  selector:
+    app: logto
+  ports:
+    - name: oidc
+      port: 3001
+    - name: admin
+      port: 3002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logto
+  namespace: stram-core
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: logto
+  template:
+    metadata:
+      labels:
+        app: logto
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: logto
+          image: svhd/logto:1.46.0
+          command: ["sh", "-c", "npm run cli db seed -- --swe && npm start"]
+          env:
+            - name: TRUST_PROXY_HEADER
+              value: "1"
+            - name: ENDPOINT
+              value: https://auth.stram.invalid
+            - name: ADMIN_ENDPOINT
+              value: http://localhost:3002
+            - name: DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: stram-logto-secrets
+                  key: DB_URL
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: 3001
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi

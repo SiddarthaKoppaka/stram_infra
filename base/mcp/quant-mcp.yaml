@@ -62,13 +62,40 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: secret-files
+              mountPath: /run/stram
+              readOnly: true
+            - name: audit
+              mountPath: /var/lib/stram-audit
             - name: data-lake
               mountPath: /data-lake
               readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: secret-files
+          secret:
+            secretName: stram-mcp-files
+            items:
+            - key: quant_audit_key
+              path: audit_key
+            - key: quant_data_client_secret
+              path: data_client_secret
+        - name: audit
+          persistentVolumeClaim:
+            claimName: stram-quant-mcp-audit
         - name: data-lake
           persistentVolumeClaim:
             claimName: stram-data-lake
             readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stram-quant-mcp-audit
+  namespace: stram-mcp
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

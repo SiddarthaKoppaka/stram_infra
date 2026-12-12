@@ -1,0 +1,44 @@
+# Settings from scripts/create-config.sh, in place of the defaults inside the image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-api
+  namespace: stram-core
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - name: STRAM_CONFIG_PATH
+              value: /etc/stram/config.toml
+          volumeMounts:
+            - name: app-config
+              mountPath: /etc/stram
+              readOnly: true
+      volumes:
+        - name: app-config
+          configMap:
+            name: stram-app-config
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-worker
+  namespace: stram-core
+spec:
+  template:
+    spec:
+      containers:
+        - name: worker
+          env:
+            - name: STRAM_CONFIG_PATH
+              value: /etc/stram/config.toml
+          volumeMounts:
+            - name: app-config
+              mountPath: /etc/stram
+              readOnly: true
+      volumes:
+        - name: app-config
+          configMap:
+            name: stram-app-config

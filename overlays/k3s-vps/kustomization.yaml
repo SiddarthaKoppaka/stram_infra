@@ -1,7 +1,8 @@
-# Pre-seed 16 GB OVHCloud VPS overlay (K3s + local-path NVMe + Traefik + Cloudflare R2 + Auth0 + Langfuse Cloud).
+# Single VPS: K3s with local NVMe storage. Run scripts/create-config.sh before applying.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-patches:
-  - path: patch-storage.yaml
+components:
+  - ../../components/single-node
+  - ../../components/app-config

@@ -1,0 +1,48 @@
+# Stock/news database migrations, Kafka topics and lake ownership. Every step is repeatable.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: stram-data-init
+  namespace: stram-data
+spec:
+  backoffLimit: 12
+  template:
+    metadata:
+      labels:
+        app: stram-data-init
+    spec:
+      restartPolicy: OnFailure
+      enableServiceLinks: false
+      initContainers:
+        # A hostPath lake is created owned by root; the pipeline writes as 10001.
+        - name: lake-owner
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/bin/sh", "-c", "mkdir -p /data-lake/news/parquet /data-lake/parquet && chown -R 10001:10001 /data-lake"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data-lake
+              mountPath: /data-lake
+      containers:
+        - name: init
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command:
+            - /bin/sh
+            - -c
+            - >-
+              set -e;
+              for stream in stock news realtime bars fundamentals ontology graph; do
+              /opt/venv/bin/stram-migrate --stream $stream; done;
+              /opt/venv/bin/stram-kafka-init;
+              /opt/venv/bin/stram-news-kafka-init
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+            - secretRef:
+                name: stram-provider-secrets
+      volumes:
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake
