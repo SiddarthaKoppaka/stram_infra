@@ -1,0 +1,10 @@
+# Settings from scripts/create-config.sh, in place of the defaults inside the API image (which have
+# sign-in switched off).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - path: patch-app-config.yaml
+  - path: patch-app-config-jobs.yaml
+    target:
+      kind: CronJob
+      labelSelector: stram.io/app-config=true

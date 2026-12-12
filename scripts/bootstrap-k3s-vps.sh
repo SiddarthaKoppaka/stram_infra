@@ -3,11 +3,11 @@
 # Installs K3s (with built-in Traefik ingress + local-path NVMe storage), cert-manager, and rclone for Cloudflare R2.
 #
 # Usage (run on the VPS as a sudo-capable user):
-#   DOMAIN=stram.com LETSENCRYPT_EMAIL=ops@stram.com ./scripts/bootstrap-k3s-vps.sh
+#   DOMAIN=stram.invalid LETSENCRYPT_EMAIL=ops@stram.invalid ./scripts/bootstrap-k3s-vps.sh
 set -euo pipefail
 
-DOMAIN="${DOMAIN:-stram.com}"
-LETSENCRYPT_EMAIL="${LETSENCRYPT_EMAIL:-ops@stram.com}"
+DOMAIN="${DOMAIN:-stram.invalid}"
+LETSENCRYPT_EMAIL="${LETSENCRYPT_EMAIL:-ops@stram.invalid}"
 K3S_VERSION="${K3S_VERSION:-v1.31.4+k3s1}"
 CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.16.2}"
 

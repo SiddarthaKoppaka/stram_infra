@@ -32,6 +32,8 @@ spec:
       labels:
         app: kafka
     spec:
+      # Without this Kubernetes injects KAFKA_PORT_* variables, which Kafka reads as settings.
+      enableServiceLinks: false
       containers:
         - name: kafka
           image: apache/kafka:3.9.0
@@ -41,6 +43,9 @@ spec:
             - containerPort: 9093
               name: controller
           env:
+            # The image's default is under /tmp: without this the volume below holds nothing.
+            - name: KAFKA_LOG_DIRS
+              value: /var/lib/kafka/data/logs
             - name: KAFKA_NODE_ID
               value: "1"
             - name: KAFKA_PROCESS_ROLES

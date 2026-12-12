@@ -6,18 +6,18 @@ metadata:
   name: stram-core-config
   namespace: stram-core
 data:
-  STRAM_CONFIG_PATH: "/etc/stram/config.toml"
   STRAM_API_BASE_URL: "http://stram-api.stram-core.svc.cluster.local:8000"
-  STRAM_UI_PUBLIC_URL: "https://stram.com"
-  STRAM_API_AUDIENCE: "https://api.stram.com"
-  # Logto OIDC issuer (replace with your Logto endpoint, e.g. https://auth.stram.com/oidc)
+  STRAM_UI_PUBLIC_URL: "https://stram.invalid"
+  STRAM_API_AUDIENCE: "https://api.stram.invalid"
+  # Logto OIDC issuer (replace with your Logto endpoint, e.g. https://auth.stram.invalid/oidc)
   AUTH_PROVIDER: "logto"
-  KEYCLOAK_ISSUER_URL: "https://auth.stram.com/oidc"
+  KEYCLOAK_ISSUER_URL: "https://auth.stram.invalid/oidc"
   # Internal Kubernetes DNS for MCP servers and Neo4j (never publicly exposed)
   STRAM_QUANT_MCP_URL: "http://stram-quant-mcp.stram-mcp.svc.cluster.local:8000/mcp"
   STRAM_QUAL_MCP_URL: "http://stram-qual-mcp.stram-mcp.svc.cluster.local:8000/mcp"
   NEO4J_URI: "bolt://neo4j.stram-data.svc.cluster.local:7687"
   NEO4J_USER: "neo4j"
+  NEO4J_HTTP_URL: "http://neo4j.stram-data.svc.cluster.local:7474"
   # Primary real-time & quant market feed
   STRAM_REALTIME_FEED: "tiingo"
   # Langfuse Cloud Free Tier (saves ~2.2 GB RAM vs self-hosted ClickHouse + MinIO)
@@ -33,11 +33,22 @@ data:
   KAFKA_BOOTSTRAP_SERVERS: "kafka.stram-data.svc.cluster.local:9092"
   BARS_PROVIDER: "tiingo"
   REALTIME_TIINGO_SYMBOL_LIMIT: "100"
-  STRAM_LAKE_ROOT: "/data-lake"
-  STRAM_RAW_ROOT: "/data-lake/raw"
-  STRAM_PARQUET_ROOT: "/data-lake/parquet"
-  STRAM_NEWS_ROOT: "/data-lake/news"
-  STRAM_DOCUMENTS_ROOT: "/data-lake/documents"
+  DATA_LAKE_ROOT: "/data-lake"
+  RAW_ARCHIVE_ROOT: "/data-lake/raw"
+  PARQUET_ROOT: "/data-lake/parquet"
+  NEWS_LAKE_ROOT: "/data-lake/news/raw"
+  NEWS_PARQUET_ROOT: "/data-lake/news/parquet"
+  DOCUMENTS_ROOT: "/data-lake/documents"
+  POSTGRES_SCHEMA: "stock_data"
+  POSTGRES_SSLMODE: "disable"
+  NEO4J_HTTP_URL: "http://neo4j.stram-data.svc.cluster.local:7474"
+  NEO4J_USER: "neo4j"
+  # The data service accepts tokens from the identity provider (HTTPS only).
+  SERVICE_HOST: "0.0.0.0"
+  SERVICE_PORT: "8088"
+  SERVICE_JWT_ISSUER: "https://auth.stram.invalid/oidc"
+  SERVICE_JWT_AUDIENCE: "https://data.stram.invalid"
+  SERVICE_JWT_JWKS_URL: "https://auth.stram.invalid/oidc/jwks"
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -45,11 +56,31 @@ metadata:
   name: stram-mcp-config
   namespace: stram-mcp
 data:
+  # Both servers refuse any URL that is not HTTPS (plain HTTP is allowed only on loopback).
+  # Quant reads STRAM_MCP_*, Qualitative reads STRAM_QUAL_MCP_*.
   STRAM_MCP_BIND_HOST: "0.0.0.0"
   STRAM_MCP_BIND_PORT: "8000"
+  STRAM_MCP_ISSUER_URL: "https://auth.stram.invalid/oidc"
+  STRAM_MCP_JWKS_URL: "https://auth.stram.invalid/oidc/jwks"
+  STRAM_MCP_RESOURCE_URL: "https://quant.stram.invalid/mcp"
+  STRAM_MCP_TENANT_ID: "local-stram"
+  STRAM_MCP_ALLOWED_HOSTS: "stram-quant-mcp.stram-mcp.svc.cluster.local:8000"
+  STRAM_MCP_DATA_URL: "https://data.stram.invalid"
+  # The identity provider issues a signed token only for a named resource, with these scopes.
+  STRAM_MCP_DATA_RESOURCE: "https://data.stram.invalid"
+  STRAM_MCP_DATA_SCOPES: "catalog:read series:read derived:read analytics:read lineage:read news:read news:text"
+  STRAM_MCP_DATA_TOKEN_URL: "https://auth.stram.invalid/oidc/token"
+  STRAM_MCP_DATA_CLIENT_ID: "stram-quant-data"
+  STRAM_MCP_DATA_CLIENT_SECRET_FILE: "/run/stram/data_client_secret"
+  STRAM_MCP_AUDIT_DB: "/var/lib/stram-audit/audit.db"
+  STRAM_MCP_AUDIT_KEY_FILE: "/run/stram/audit_key"
   STRAM_QUAL_MCP_BIND_HOST: "0.0.0.0"
   STRAM_QUAL_MCP_BIND_PORT: "8000"
-  STRAM_MCP_ISSUER_URL: "https://auth.stram.com/oidc"
-  STRAM_MCP_JWKS_URL: "https://auth.stram.com/oidc/jwks"
+  STRAM_QUAL_MCP_ISSUER_URL: "https://auth.stram.invalid/oidc"
+  STRAM_QUAL_MCP_JWKS_URL: "https://auth.stram.invalid/oidc/jwks"
+  STRAM_QUAL_MCP_RESOURCE_URL: "https://qual.stram.invalid/mcp"
+  STRAM_QUAL_MCP_TENANT_ID: "local-stram"
+  STRAM_QUAL_MCP_ALLOWED_HOSTS: "stram-qual-mcp.stram-mcp.svc.cluster.local:8000"
   STRAM_QUAL_MCP_PARQUET_ROOT: "/data-lake/news/parquet"
-  STRAM_LAKE_ROOT: "/data-lake"
+  STRAM_QUAL_MCP_AUDIT_DB: "/var/lib/stram-audit/audit.db"
+  STRAM_QUAL_MCP_AUDIT_KEY_FILE: "/run/stram/audit_key"

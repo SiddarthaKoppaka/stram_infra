@@ -4,6 +4,7 @@ resources:
   - namespaces.yaml
   - config/stram-config.yaml
   - databases
+  - auth
   - mcp
   - core
   - pipelines

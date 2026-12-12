@@ -1,5 +1,7 @@
 name: Publish GHCR Images
 
+# Run by hand. Needs the STRAM_REPOS_TOKEN secret (read access to the service repositories).
+# This repository is public and the images hold private code: keep the packages private.
 on:
   workflow_dispatch:
     inputs:
@@ -13,20 +15,48 @@ permissions:
   packages: write
 
 jobs:
-  build-stram-data:
+  build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: stram-api, repo: STRAM, wheel: false }
+          - { image: stram-ui, repo: stram_ui, wheel: false }
+          - { image: stram-data, repo: stram_data, wheel: false }
+          - { image: stram-quant-mcp, repo: stram_quant_mcp, wheel: true }
+          - { image: stram-qualitative-mcp, repo: stram_qualitative_mcp, wheel: true }
     steps:
       - name: Checkout stram_infra
         uses: actions/checkout@v4
         with:
           path: stram_infra
 
-      - name: Checkout stram_data
+      - name: Checkout the service
+        uses: actions/checkout@v4
+        with:
+          repository: SiddarthaKoppaka/${{ matrix.repo }}
+          token: ${{ secrets.STRAM_REPOS_TOKEN }}
+          path: service
+
+      # The MCP images install stram_data from a wheel that is not in their repositories.
+      - name: Checkout stram_data for its wheel
+        if: matrix.wheel
         uses: actions/checkout@v4
         with:
           repository: SiddarthaKoppaka/stram_data
           token: ${{ secrets.STRAM_REPOS_TOKEN }}
-          path: stram_data
+          path: stram_data_wheel
+
+      - name: Install uv
+        if: matrix.wheel
+        uses: astral-sh/setup-uv@v5
+
+      - name: Build the stram_data wheel
+        if: matrix.wheel
+        run: |
+          mkdir -p service/vendor
+          uv build --wheel --out-dir "$PWD/service/vendor" stram_data_wheel
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -35,12 +65,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push stram-data image
+      - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: stram_data
-          file: stram_infra/docker/Dockerfile.stram-data
+          context: service
+          file: ${{ matrix.image == 'stram-data' && 'stram_infra/docker/Dockerfile.stram-data' || 'service/Dockerfile' }}
           push: true
           tags: |
-            ghcr.io/siddarthakoppaka/stram-data:${{ inputs.tag }}
-            ghcr.io/siddarthakoppaka/stram-data:sha-${{ github.sha }}
+            ghcr.io/siddarthakoppaka/${{ matrix.image }}:${{ inputs.tag }}
+            ghcr.io/siddarthakoppaka/${{ matrix.image }}:sha-${{ github.sha }}

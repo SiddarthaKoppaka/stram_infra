@@ -1,0 +1,7 @@
+# Nothing runs on a schedule in a rehearsal; start one by hand with kubectl create job --from.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: not-used
+spec:
+  suspend: true

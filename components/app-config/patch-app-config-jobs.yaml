@@ -1,0 +1,23 @@
+# The same settings file for the scheduled jobs that run on the API image.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: not-used
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: job
+              env:
+                - name: STRAM_CONFIG_PATH
+                  value: /etc/stram/config.toml
+              volumeMounts:
+                - name: app-config
+                  mountPath: /etc/stram
+                  readOnly: true
+          volumes:
+            - name: app-config
+              configMap:
+                name: stram-app-config

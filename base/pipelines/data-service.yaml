@@ -1,0 +1,62 @@
+# The read-only Data Interface the quant MCP queries (stram-data-service).
+apiVersion: v1
+kind: Service
+metadata:
+  name: stram-data-service
+  namespace: stram-data
+spec:
+  selector:
+    app: stram-data-service
+  ports:
+    - name: http
+      port: 8088
+      targetPort: 8088
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stram-data-service
+  namespace: stram-data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stram-data-service
+  template:
+    metadata:
+      labels:
+        app: stram-data-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: data-service
+          image: ghcr.io/siddarthakoppaka/stram-data:latest
+          command: ["/opt/venv/bin/stram-data-service"]
+          ports:
+            - containerPort: 8088
+          envFrom:
+            - configMapRef:
+                name: stram-data-config
+            - secretRef:
+                name: stram-db-secrets
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8088
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: data-lake
+              mountPath: /data-lake
+              readOnly: true
+      volumes:
+        - name: data-lake
+          persistentVolumeClaim:
+            claimName: stram-data-lake
